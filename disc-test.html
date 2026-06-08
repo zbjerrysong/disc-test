@@ -1,0 +1,462 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>DISC 행동유형 검사 — Zigbang</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@300;400;600&family=Noto+Sans+KR:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  :root{--gold:#FF681B;--gold-light:#FF8C4D;--gold-dark:#CC4D0D;--navy:#03142D;--navy-light:#051F3D;--bg:#FAFAF7;--bg2:#F5F5EF;--text:#2C2C2C;--text-muted:#7A7A7A;--D:#FF681B;--I:#C91480;--S:#05372D;--C:#025FD2;--D-light:#FFF0E8;--I-light:#FCE8F4;--S-light:#E6F2EF;--C-light:#E6EFFE;}
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{font-family:'Noto Sans KR',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;}
+  .screen{display:none;}.screen.active{display:block;}
+  #intro{min-height:100vh;display:none;flex-direction:column;align-items:center;justify-content:center;padding:3rem 1.5rem;background:var(--navy);position:relative;overflow:hidden;}
+  #intro.active{display:flex;}
+  #intro::before{content:'';position:absolute;width:600px;height:600px;border-radius:50%;border:1px solid rgba(255,104,27,0.2);top:-200px;right:-200px;}
+  .intro-badge{font-size:11px;letter-spacing:0.2em;color:#FF681B;text-transform:uppercase;margin-bottom:2rem;border:1px solid #CC4D0D;padding:6px 16px;border-radius:20px;}
+  .intro-title{font-family:'Noto Serif KR',serif;font-size:clamp(2rem,6vw,3.2rem);color:#fff;text-align:center;line-height:1.3;margin-bottom:1rem;font-weight:300;}
+  .intro-title span{color:#FF681B;}
+  .intro-desc{color:rgba(255,255,255,0.6);text-align:center;font-size:14px;line-height:1.8;max-width:460px;margin-bottom:2.5rem;}
+  .disc-types-preview{display:flex;gap:12px;margin-bottom:2.5rem;}
+  .type-pill{width:52px;height:52px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-family:'Noto Serif KR',serif;font-size:20px;font-weight:600;color:#fff;}
+  .type-pill.D{background:#FF681B;}.type-pill.I{background:#C91480;}.type-pill.S{background:#05372D;}.type-pill.C{background:#025FD2;}
+  .btn-start{background:#FF681B;color:#fff;border:none;cursor:pointer;padding:16px 48px;font-size:15px;font-family:'Noto Sans KR',sans-serif;border-radius:40px;letter-spacing:0.05em;transition:all 0.2s;}
+  .btn-start:hover{background:#FF8C4D;transform:translateY(-2px);}
+  .intro-meta{margin-top:1.5rem;font-size:12px;color:rgba(255,255,255,0.35);letter-spacing:0.05em;}
+  .quiz-header{background:var(--navy);padding:1.25rem 1.5rem;display:flex;align-items:center;gap:16px;position:sticky;top:0;z-index:10;}
+  .quiz-logo{font-family:'Noto Serif KR',serif;color:#FF681B;font-size:15px;font-weight:300;letter-spacing:0.05em;flex-shrink:0;}
+  .progress-wrap{flex:1;}
+  .progress-bar{height:3px;background:rgba(255,255,255,0.1);border-radius:2px;overflow:hidden;}
+  .progress-fill{height:100%;background:#FF681B;border-radius:2px;transition:width 0.4s ease;}
+  .progress-text{font-size:11px;color:rgba(255,255,255,0.4);margin-top:4px;text-align:right;}
+  .quiz-body{max-width:700px;margin:0 auto;padding:1.5rem 1.2rem 7rem;}
+  .page-label{font-size:11px;letter-spacing:0.15em;color:#CC4D0D;text-transform:uppercase;margin-bottom:1rem;font-weight:500;}
+  .questions-table{background:#fff;border-radius:16px;overflow:hidden;box-shadow:0 2px 20px rgba(0,0,0,0.06);margin-bottom:1rem;}
+  .table-header{display:grid;grid-template-columns:1fr repeat(5,52px);background:var(--navy);padding:10px 16px;gap:4px;}
+  .th-label{font-size:10px;color:rgba(255,255,255,0.6);text-align:center;letter-spacing:0.05em;line-height:1.3;}
+  .q-row{display:grid;grid-template-columns:1fr repeat(5,52px);padding:12px 16px;gap:4px;align-items:center;border-bottom:1px solid var(--bg2);transition:background 0.1s;}
+  .q-row:last-child{border-bottom:none;}
+  .q-row:hover{background:#FDFAF6;}.q-row.answered{background:#FDFAF6;}
+  .q-text-cell{font-size:13.5px;line-height:1.5;color:var(--text);padding-right:8px;}
+  .q-num-inline{font-size:10px;color:#FF681B;font-weight:500;margin-right:6px;}
+  .radio-cell{display:flex;align-items:center;justify-content:center;}
+  .radio-btn{width:36px;height:36px;border-radius:50%;border:1.5px solid #DDD;background:#fff;cursor:pointer;font-size:13px;font-weight:500;color:var(--text-muted);transition:all 0.15s;display:flex;align-items:center;justify-content:center;}
+  .radio-btn:hover{border-color:#FF8C4D;color:#FF681B;}
+  .radio-btn.selected{background:#FF681B;border-color:#FF681B;color:#fff;}
+  .unanswered-notice{font-size:12px;color:#E74C3C;text-align:center;padding:8px;display:none;}
+  .quiz-footer{position:fixed;bottom:0;left:0;right:0;background:#fff;border-top:1px solid #EEE;padding:1rem 1.5rem;}
+  .quiz-footer-inner{max-width:700px;margin:0 auto;display:flex;gap:10px;align-items:center;}
+  .btn-prev{flex:0 0 auto;padding:13px 20px;border:1.5px solid #DDD;border-radius:10px;background:#fff;cursor:pointer;font-size:14px;color:var(--text-muted);transition:all 0.15s;font-family:'Noto Sans KR',sans-serif;}
+  .btn-prev:hover{border-color:#FF681B;color:#FF681B;}
+  .btn-next{flex:1;padding:13px;background:var(--navy);color:#fff;border:none;border-radius:10px;cursor:pointer;font-size:14px;font-family:'Noto Sans KR',sans-serif;transition:all 0.15s;}
+  .btn-next:hover{background:var(--navy-light);}
+  .page-indicator{font-size:12px;color:var(--text-muted);flex-shrink:0;}
+  @media(max-width:600px){
+    .table-header{grid-template-columns:1fr repeat(5,38px);padding:8px 10px;gap:2px;}
+    .q-row{grid-template-columns:1fr repeat(5,38px);padding:10px 10px;gap:2px;}
+    .q-text-cell{font-size:12.5px;}.radio-btn{width:30px;height:30px;font-size:11px;}.th-label{font-size:9px;}
+  }
+  /* RESULT */
+  .result-hero{background:var(--navy);padding:3rem 1.5rem 4rem;text-align:center;position:relative;overflow:hidden;}
+  .result-hero::before{content:'';position:absolute;width:300px;height:300px;border-radius:50%;background:radial-gradient(circle,rgba(255,104,27,0.15) 0%,transparent 70%);top:-50px;left:50%;transform:translateX(-50%);}
+  .result-label{font-size:11px;letter-spacing:0.2em;color:#FF681B;text-transform:uppercase;margin-bottom:1rem;}
+  .result-type-circle{width:100px;height:100px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-family:'Noto Serif KR',serif;font-size:42px;font-weight:600;color:#fff;margin:0 auto 1.5rem;position:relative;}
+  .result-type-circle::after{content:'';position:absolute;inset:-4px;border-radius:50%;border:2px solid rgba(255,255,255,0.2);}
+  .result-type-name{font-family:'Noto Serif KR',serif;font-size:clamp(1.4rem,4vw,2.2rem);color:#fff;font-weight:300;margin-bottom:0.5rem;}
+  .result-type-sub{color:rgba(255,255,255,0.55);font-size:13px;line-height:1.6;max-width:360px;margin:0 auto;}
+  .result-body{max-width:640px;margin:0 auto;padding:2rem 1.5rem 4rem;display:flex;flex-direction:column;gap:1.5rem;}
+  .score-section{background:#fff;border-radius:16px;padding:1.5rem;box-shadow:0 2px 16px rgba(0,0,0,0.05);}
+  .section-title{font-size:11px;letter-spacing:0.15em;color:var(--text-muted);text-transform:uppercase;margin-bottom:1.25rem;}
+  .score-bar-row{display:flex;align-items:center;gap:12px;margin-bottom:12px;}
+  .score-bar-row:last-child{margin-bottom:0;}
+  .score-type-badge{width:32px;height:32px;border-radius:8px;display:flex;align-items:center;justify-content:center;font-family:'Noto Serif KR',serif;font-size:15px;font-weight:600;color:#fff;flex-shrink:0;}
+  .score-bar-track{flex:1;height:8px;background:var(--bg2);border-radius:4px;overflow:hidden;}
+  .score-bar-fill{height:100%;border-radius:4px;transition:width 1s ease;}
+  .score-val{font-size:14px;font-weight:500;min-width:40px;text-align:right;}
+  .info-card{background:#fff;border-radius:16px;padding:1.5rem;box-shadow:0 2px 16px rgba(0,0,0,0.05);}
+  .info-card-title{font-family:'Noto Serif KR',serif;font-size:15px;font-weight:400;margin-bottom:1rem;color:var(--navy);display:flex;align-items:center;gap:8px;}
+  .info-card-title::before{content:'';width:3px;height:16px;background:#FF681B;border-radius:2px;}
+  .tag-wrap{display:flex;flex-wrap:wrap;gap:8px;}
+  .tag{padding:6px 14px;border-radius:20px;font-size:13px;}
+  .tag.good{background:#E6F2EF;color:#05372D;}.tag.bad{background:#FFF0E8;color:#CC4D0D;}
+  .compat-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+  .compat-card{border-radius:12px;padding:1rem;text-align:center;}
+  .compat-card.good{background:#E6F2EF;}.compat-card.caution{background:#FCE8F4;}
+  .compat-type{font-family:'Noto Serif KR',serif;font-size:24px;font-weight:600;margin-bottom:4px;}
+  .compat-card.good .compat-type{color:#05372D;}.compat-card.caution .compat-type{color:#C91480;}
+  .compat-label{font-size:11px;color:var(--text-muted);}
+  .compat-desc{font-size:12px;margin-top:6px;color:var(--text);line-height:1.5;}
+  /* 스트레스 해소 4분면 */
+  .stress-quad{display:grid;grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr;gap:8px;margin-top:4px;}
+  .stress-cell{border-radius:12px;padding:1rem 1.1rem;position:relative;}
+  .stress-cell.D{background:#FFF0E8;border:1.5px solid #FF8C4D;}
+  .stress-cell.I{background:#FCE8F4;border:1.5px solid #E066B0;}
+  .stress-cell.S{background:#E6F2EF;border:1.5px solid #4A9980;}
+  .stress-cell.C{background:#E6EFFE;border:1.5px solid #4A7FCC;}
+  .stress-cell.highlight{box-shadow:0 0 0 2.5px #FF681B;}
+  .stress-type-label{font-family:'Noto Serif KR',serif;font-size:22px;font-weight:600;margin-bottom:6px;}
+  .stress-cell.D .stress-type-label{color:#FF681B;}
+  .stress-cell.I .stress-type-label{color:#C91480;}
+  .stress-cell.S .stress-type-label{color:#05372D;}
+  .stress-cell.C .stress-type-label{color:#025FD2;}
+  .stress-items{font-size:12px;line-height:1.8;color:var(--text);}
+  .stress-axis{display:flex;justify-content:space-between;font-size:10px;color:var(--text-muted);margin-bottom:6px;letter-spacing:0.05em;}
+  .my-badge{position:absolute;top:8px;right:8px;font-size:10px;background:#FF681B;color:#fff;padding:2px 8px;border-radius:10px;}
+  /* 직무 카드 */
+  .job-cards{display:flex;flex-direction:column;gap:12px;}
+  .job-group{border-radius:12px;overflow:hidden;border:1px solid var(--bg2);}
+  .job-group-header{padding:10px 14px;font-size:12px;font-weight:500;letter-spacing:0.05em;display:flex;align-items:center;gap:8px;}
+  .job-group-header.eng{background:#E6EFFE;color:#025FD2;}
+  .job-group-header.data{background:#E6F2EF;color:#05372D;}
+  .job-group-header.product{background:#FCE8F4;color:#C91480;}
+  .job-group-header.biz{background:#FFF0E8;color:#CC4D0D;}
+  .job-group-header.corp{background:#F5F5EF;color:#03142D;}
+  .job-group-body{background:#fff;padding:10px 14px;display:flex;flex-wrap:wrap;gap:8px;}
+  .job-tag{font-size:12px;padding:5px 12px;border-radius:16px;border:1px solid var(--bg2);color:var(--text);}
+  .job-reason{font-size:12px;color:var(--text-muted);line-height:1.7;padding:0 14px 12px;background:#fff;}
+  .sj-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;}
+  .sj-card{border-radius:10px;padding:1rem;background:var(--bg);}
+  .sj-label{font-size:11px;color:#CC4D0D;font-weight:500;letter-spacing:0.08em;margin-bottom:8px;}
+  .sj-item{font-size:12px;color:var(--text);line-height:1.7;}
+  .btn-share{width:100%;padding:16px;background:#FF681B;color:#fff;border:none;border-radius:12px;font-size:15px;font-family:'Noto Sans KR',sans-serif;cursor:pointer;transition:all 0.2s;letter-spacing:0.03em;}
+  .btn-share:hover{background:#FF8C4D;transform:translateY(-1px);}
+  .btn-retry{width:100%;padding:14px;background:transparent;color:var(--text-muted);border:1.5px solid #DDD;border-radius:12px;font-size:14px;font-family:'Noto Sans KR',sans-serif;cursor:pointer;margin-top:10px;transition:all 0.2s;}
+  .btn-retry:hover{border-color:var(--navy);color:var(--navy);}
+</style>
+</head>
+<body>
+
+<div id="intro" class="screen active">
+  <div class="intro-badge">Zigbang × DISC</div>
+  <h1 class="intro-title">나는 회사에서 어떤 사람인가?<br><span>DISC 행동유형 검사</span></h1>
+  <p class="intro-desc">80개의 문항에 솔직하게 답하면<br>나의 DISC 행동유형과 강점, 스트레스 해소법, 직방 내 잘 맞는 직무를 알 수 있어요.</p>
+  <div class="disc-types-preview">
+    <div class="type-pill D">D</div><div class="type-pill I">I</div>
+    <div class="type-pill S">S</div><div class="type-pill C">C</div>
+  </div>
+  <button class="btn-start" onclick="startQuiz()">검사 시작하기</button>
+  <div class="intro-meta">소요시간 약 10분 · 80문항 · 10문항씩 8페이지</div>
+</div>
+
+<div id="quiz" class="screen">
+  <div class="quiz-header">
+    <div class="quiz-logo">DISC</div>
+    <div class="progress-wrap">
+      <div class="progress-bar"><div class="progress-fill" id="progressFill" style="width:0%"></div></div>
+      <div class="progress-text" id="progressText">0 / 80</div>
+    </div>
+  </div>
+  <div class="quiz-body">
+    <div class="page-label" id="pageLabel"></div>
+    <div class="questions-table">
+      <div class="table-header">
+        <div></div>
+        <div class="th-label">전혀<br>아님</div><div class="th-label">아님</div>
+        <div class="th-label">보통</div><div class="th-label">그렇다</div>
+        <div class="th-label">매우<br>그렇다</div>
+      </div>
+      <div id="qList"></div>
+    </div>
+    <div class="unanswered-notice" id="unNotice">⚠️ 모든 문항에 응답해주세요</div>
+  </div>
+  <div class="quiz-footer">
+    <div class="quiz-footer-inner">
+      <button class="btn-prev" id="btnPrev" onclick="prevPage()">← 이전</button>
+      <button class="btn-next" id="btnNext" onclick="nextPage()">다음 →</button>
+      <span class="page-indicator" id="pageIndicator"></span>
+    </div>
+  </div>
+</div>
+
+<div id="result" class="screen">
+  <div class="result-hero">
+    <div class="result-label">나의 DISC 유형</div>
+    <div class="result-type-circle" id="resultCircle"></div>
+    <div class="result-type-name" id="resultTypeName"></div>
+    <div class="result-type-sub" id="resultTypeSub"></div>
+  </div>
+  <div class="result-body">
+    <div class="score-section">
+      <div class="section-title">유형별 점수</div>
+      <div id="scoreBars"></div>
+    </div>
+    <div class="info-card">
+      <div class="info-card-title">강점</div>
+      <div class="tag-wrap" id="strengths"></div>
+    </div>
+    <div class="info-card">
+      <div class="info-card-title">주의할 점</div>
+      <div class="tag-wrap" id="weaknesses"></div>
+    </div>
+    <div class="info-card">
+      <div class="info-card-title">팀 궁합</div>
+      <div class="compat-grid" id="compatGrid"></div>
+    </div>
+    <div class="info-card">
+      <div class="info-card-title">스트레스를 해소하기</div>
+      <div class="stress-axis"><span>← 외향적</span><span>내향적 →</span></div>
+      <div class="stress-quad" id="stressQuad"></div>
+    </div>
+    <div class="info-card">
+      <div class="info-card-title">직방에서 잘 맞는 직무</div>
+      <div class="job-cards" id="jobCards"></div>
+    </div>
+    <div class="info-card">
+      <div class="info-card-title">선·후배 대처법</div>
+      <div class="sj-grid" id="sjGrid"></div>
+    </div>
+    <button class="btn-share" onclick="shareResult()">결과 공유하기 →</button>
+    <button class="btn-retry" onclick="retryQuiz()">다시 검사하기</button>
+  </div>
+</div>
+
+<script>
+const questions = [
+  {text:"나는 상황을 주도하는 능력이 있다",type:"A"},
+  {text:"나는 예측 가능한 상황을 원한다",type:"C"},
+  {text:"나는 체계적이며 질서정연하다",type:"D"},
+  {text:"나는 낙천적이라 좋은 일이 생기기를 기대하며 걱정이 많지 않다",type:"B"},
+  {text:"나는 조용하며 내성적이다",type:"C"},
+  {text:"나는 사람들에게 예의 바르게 행동하며 정중한 사람이다",type:"C"},
+  {text:"나는 사람들로부터 재미있는 사람이라는 인정을 받기 원한다",type:"B"},
+  {text:"확신이 있으면 강하게 밀어붙인다",type:"A"},
+  {text:"나는 사람들에게 부드러운 말투로 말을 한다",type:"C"},
+  {text:"나는 사람들을 잘 믿고 신뢰한다",type:"C"},
+  {text:"누군가가 일을 제대로 못할 때 답답함을 느껴 직접 나서서 처리한다",type:"A"},
+  {text:"나는 분석적으로 말을 하고 그에 따라 행동을 한다",type:"D"},
+  {text:"나는 안정된 삶을 원한다",type:"C"},
+  {text:"나는 칭찬을 받을 때 가장 큰 동기유발이 된다",type:"B"},
+  {text:"다른 사람이 만족한다면 나의 희생은 충분히 감수할 수 있다",type:"C"},
+  {text:"말을 할 때 돌려서 말을 하는 것보다 핵심만 말하는 것을 선호한다",type:"A"},
+  {text:"나는 사람들과 어울리고 대화하며 수다를 하는 것을 즐긴다",type:"B"},
+  {text:"나는 자제력이 뛰어난 사람이다",type:"D"},
+  {text:"일을 하다보면 사람들의 마음이 상하는 것은 당연히 감수해야 한다",type:"A"},
+  {text:"다른 사람의 감정을 배려하느라 내가 원하는 것을 못한다",type:"C"},
+  {text:"나는 융통성이 많은 조직 분위기를 원한다",type:"B"},
+  {text:"변화를 좋아하지는 않지만 개선을 하기 위해서는 변화가 반드시 필요하다",type:"D"},
+  {text:"일을 완수하기 위해서는 냉정하게 사람들을 대할 때가 있다",type:"A"},
+  {text:"나는 모든 상황에서 호응을 잘 하는 편이다",type:"B"},
+  {text:"나는 인기있는 사람이 되기 위해서 노력한다",type:"B"},
+  {text:"나는 박식하며 더 많은 지식을 쌓기 위해서 노력한다",type:"D"},
+  {text:"발전을 위해서 새로운 것을 시도하는 것이 어렵지 않다",type:"A"},
+  {text:"나는 헌신적으로 남을 도와준다",type:"C"},
+  {text:"나는 경기할 때 승패보다는 재미가 더 중요하다",type:"B"},
+  {text:"나는 옳은 사람이라는 평가를 원한다",type:"D"},
+  {text:"나는 다른 사람들에게 잘 맞춰주는 사람이다",type:"C"},
+  {text:"내가 앞장서서 일을 추진하고 진행시켜 나가는 것을 좋아한다",type:"A"},
+  {text:"나는 구체적으로 설명된 지시를 원한다",type:"D"},
+  {text:"나는 재미있는 사람이라는 평가를 자주 듣는다",type:"B"},
+  {text:"나는 즉흥적으로 판단하는 사람과 일하기 힘들다",type:"D"},
+  {text:"일에 대한 성과를 항상 의식하며 일한다",type:"A"},
+  {text:"나는 과학적 근거가 없는 대화를 하는 것이 무의미하다고 생각한다",type:"D"},
+  {text:"나는 닦달하는 것이 가장 싫다",type:"C"},
+  {text:"나는 친구를 사귀는 것이 별로 어렵지 않다",type:"B"},
+  {text:"나의 결정이 틀렸을 때 난 그것을 삶의 좋은 경험으로 생각한다",type:"B"},
+  {text:"목표가 주어지면 반드시 달성한다",type:"A"},
+  {text:"나는 갑자기 좋아하는 것, 좋아하는 일이 결정되어 진행하기도 한다",type:"B"},
+  {text:"나는 친절하고 상냥하며 착하다는 평가를 자주 듣는다",type:"C"},
+  {text:"누가 날 강요하는 것이 싫고 내가 선택하기를 원한다",type:"A"},
+  {text:"나는 조용하고 침착하며 고독을 즐긴다",type:"D"},
+  {text:"나 자신보다는 다른 이들을 더 생각하고 돕는다",type:"C"},
+  {text:"나는 말솜씨가 좋아 설득력이 있다",type:"B"},
+  {text:"결정을 빨리하는 편이고 결정을 못하는 사람들을 보면 답답하다",type:"A"},
+  {text:"나는 합리적으로 결정하는 것을 좋아한다",type:"D"},
+  {text:"나는 말을 할 때 허풍을 약간 섞어 재미있는 대화를 만든다",type:"B"},
+  {text:"나는 객관적으로 평가하고 공정한 것을 추구한다",type:"D"},
+  {text:"나는 나의 능력에 자신감이 있어서 과감하고 용감하게 행동한다",type:"A"},
+  {text:"나는 다른 사람에게 저항하지 않고 복종하는 편이다",type:"C"},
+  {text:"나는 관찰력이 뛰어나며 신중하게 선택한다",type:"D"},
+  {text:"나는 잘 흥분하지 않고 서두르지 않는다",type:"C"},
+  {text:"나는 유머감각이 있어서 대화 분위기를 좋게 만드는 것이 쉽다",type:"B"},
+  {text:"나는 이유를 알고 싶어 '왜?'라는 질문을 많이 한다",type:"D"},
+  {text:"나는 다른 사람과 대화를 할 때 따지거나 논쟁을 하는 일이 거의 없다",type:"C"},
+  {text:"위험하다고 쉽게 물러서지 않는다",type:"A"},
+  {text:"나는 까다로운 완벽주의자다",type:"D"},
+  {text:"장난치거나 농담하는 것을 즐긴다",type:"B"},
+  {text:"나는 미래에 대해 근심하고 걱정하며 대비를 한다",type:"D"},
+  {text:"타인의 말에 쉽게 영향을 받고 쉽게 흔들린다",type:"B"},
+  {text:"나는 활발해서 사람들에게 좋은 영향을 준다",type:"B"},
+  {text:"도전해야 할 대상이 있을 때 더 의욕적으로 일을 한다",type:"A"},
+  {text:"사람을 잘 믿고 때로는 쉽게 사귄다",type:"B"},
+  {text:"나는 사교적이며 처음 만난 사람과도 쉽게 사귈 수 있다",type:"B"},
+  {text:"나는 꼼꼼하며 치밀하게 따져본다",type:"D"},
+  {text:"나는 경쟁에서 관대하며 어떤 일을 할 때 남에게 거절을 잘 못한다",type:"C"},
+  {text:"나는 상대방에게 관대하며 부탁받은 일을 거절하지 못할 때가 많다",type:"C"},
+  {text:"충동적인 면 때문에 시작은 좋지만 끝 마무리가 약하다",type:"B"},
+  {text:"나의 성과가 줄더라도 그것으로 생색을 내고 싶지는 않다",type:"C"},
+  {text:"의지가 강하고 때로는 고집이 세며 독단적인 면도 강하다",type:"A"},
+  {text:"누군가 나에게 무언가를 요구하거나 부탁을 하면 매우 불편하다",type:"D"},
+  {text:"충동적으로 물건을 구매할 때가 많다",type:"B"},
+  {text:"배짱이 있어서 대담하게 일을 처리한다",type:"A"},
+  {text:"나는 남들이 화를 내는 상황에서도 화를 내지 않는다",type:"C"},
+  {text:"나에게 압력이나 스트레스가 주어지면 나는 공격적인 태도를 보인다",type:"A"},
+  {text:"나는 불편한 것이 있다면 충분히 따져보고 그것을 개선하고자 노력한다",type:"D"},
+  {text:"반복되는 일상은 지루하며 변화가 많은 삶의 형태를 좋아한다",type:"B"},
+];
+
+const STRESS_INFO = {
+  D:{items:["독창적 활동","운동","등산","몸을 움직이는 활동"],dir:"외향적·행동"},
+  I:{items:["수다","대화","시끌벅적한 모임","친구와 어울리기"],dir:"외향적·사고행동"},
+  S:{items:["집에서 쉬기","휴식 시간","조용한 공간","느긋한 일상"],dir:"내향적·행동"},
+  C:{items:["독서","혼자만의 시간","사색","개인 취미 활동"],dir:"내향적·사고"},
+};
+
+const ZIGBANG_JOBS = {
+  D:{summary:"목표 지향적이고 추진력 강한 D유형은 성과 중심의 비즈니스 직무와 리더십 포지션에서 빛을 발해요.",
+    groups:[
+      {label:"Business",cls:"biz",jobs:["Business Partnership","Business Development","Business Planning","STR Business"],reason:"파트너사 협상, 사업 성장 전략 실행 등 결과를 직접 만드는 역할에서 D유형의 추진력이 극대화돼요."},
+      {label:"Leadership",cls:"corp",jobs:["Head of 각 부문","Manager 포지션 전반","Director"],reason:"팀을 이끌고 방향을 결정하는 리더십 역할은 D유형의 결단력과 주도성이 핵심 역량이에요."},
+      {label:"Product",cls:"product",jobs:["Product Owner","PO","Product Planning"],reason:"제품 방향을 결정하고 팀을 조율하는 PO 역할은 D유형의 빠른 의사결정과 목표 집중력이 필요해요."},
+    ]},
+  I:{summary:"낙천적이고 사람 중심인 I유형은 커뮤니케이션, 마케팅, 문화 조직에서 조직의 활력소 역할을 해요.",
+    groups:[
+      {label:"Corp. Mgmt. — Talent",cls:"corp",jobs:["Culture","Culture & Facilitator","Talent Acquisition","GA & Community"],reason:"사람을 끌어당기고 조직 분위기를 만드는 Culture/HR 직무는 I유형이 가장 자연스럽게 활약하는 영역이에요."},
+      {label:"Marketing",cls:"biz",jobs:["Brand Marketing","Performance Marketing","Brand Design"],reason:"창의적 아이디어와 설득력으로 마케팅 캠페인을 이끄는 데 탁월해요."},
+      {label:"Business",cls:"biz",jobs:["Business Partnership (Rental)","Business Operations","PR","Public Relations"],reason:"외부 파트너, 미디어와 관계를 만들어가는 역할에서 I유형의 사교성이 강점이에요."},
+    ]},
+  S:{summary:"안정적이고 협조적인 S유형은 고객 접점, 운영, 지원 조직에서 팀의 든든한 버팀목이 돼요.",
+    groups:[
+      {label:"Business — CX/CS",cls:"biz",jobs:["CX","CS","Trust & Safety"],reason:"고객의 말을 끝까지 경청하고 따뜻하게 해결하는 CX/CS는 S유형이 가장 잘 맞는 직무예요."},
+      {label:"Corp. Mgmt. — Talent",cls:"corp",jobs:["Payroll","Talent Operations","C&B","GA & Community"],reason:"꾸준하고 정확하게 내부 구성원을 지원하는 운영/인사 직무에서 S유형의 헌신과 안정감이 빛나요."},
+      {label:"Product — QA/운영",cls:"product",jobs:["QA","Product Management","Product Operation Management"],reason:"꼼꼼하게 기준을 지키며 서비스 품질을 유지하는 역할은 S유형의 지속성과 책임감이 핵심이에요."},
+    ]},
+  C:{summary:"분석적이고 정확한 C유형은 데이터, 엔지니어링, 법무·보안 등 전문성 기반 직무에서 탁월한 성과를 내요.",
+    groups:[
+      {label:"Data",cls:"data",jobs:["Data Analyst","Data Engineer","Data Scientist","DBA","Data Consultant"],reason:"수치 기반 분석과 정확한 판단이 요구되는 데이터 직무는 C유형의 논리적 사고와 완벽주의가 강점이에요."},
+      {label:"Engineering",cls:"eng",jobs:["Backend Engineer","Frontend Engineer","DevOps","SRE","AI Engineer","Security Engineer"],reason:"체계적인 시스템 설계와 정밀한 코드 구현이 필요한 엔지니어링 직무는 C유형과 가장 잘 맞아요."},
+      {label:"GRC — Legal·Security",cls:"corp",jobs:["Legal","Information Security","Privacy Security","ESG"],reason:"리스크를 분석하고 정확한 기준을 세우는 법무·보안 직무는 C유형의 신중함과 원칙 지향성이 핵심이에요."},
+    ]},
+};
+
+const DISC_INFO = {
+  D:{name:"주도형 (Dominance)",sub:"목표 지향적이고 결단력 있게 행동하는 리더 타입. 도전을 즐기고 결과로 말합니다.",color:"#C0392B",
+    strengths:["결과를 만들어 내는","주도적인","자신감 있는","결단력 있는","추진력 강한"],
+    weaknesses:["고집이 셀 수 있는","타인 배려 부족","성격이 급한","공격적으로 보일 수 있는"],
+    good:{type:"C",reason:"C유형의 꼼꼼함이 D의 추진력을 완성시켜줘요"},
+    caution:{type:"D",reason:"둘 다 주도권을 원해 충돌 가능성이 있어요"},
+    senior:"속도를 빠르게 하자\n화를 낼 때 나의 마음을 챙기자",junior:"도전적인 업무를 제공하자\n인정과 칭찬은 공개적인 자리에서 하자"},
+  I:{name:"사교형 (Influence)",sub:"낙천적이고 열정적으로 사람들을 끌어당기는 타입. 분위기를 밝게 만들고 아이디어가 넘칩니다.",color:"#E67E22",
+    strengths:["낙천적인","열정적인","상상력 풍부한","대인관계 넓은","유머 있는"],
+    weaknesses:["말이 많을 수 있는","충동적인","치밀하지 못한","참을성이 부족한"],
+    good:{type:"S",reason:"S유형의 안정감이 I의 에너지를 잘 받아줘요"},
+    caution:{type:"C",reason:"C유형의 꼼꼼함이 I의 즉흥성과 충돌할 수 있어요"},
+    senior:"공감과 인정의 표현을 수시로 하자\n창의적이고 새로운 아이디어를 제안하자",junior:"일과 과정을 재미있게 만들자\n반복적인 일보다 새로운 업무 기회를 제공하자"},
+  S:{name:"안정형 (Steadiness)",sub:"따뜻하고 협조적으로 팀을 지탱하는 타입. 신뢰와 배려로 주변을 안정시킵니다.",color:"#27AE60",
+    strengths:["겸손한","협조적인","경청하는","부드러운","헌신적인"],
+    weaknesses:["변화에 더딘","수동적일 수 있는","우유부단한","결단력이 부족한"],
+    good:{type:"D",reason:"D유형의 추진력이 S의 실행을 도와줘요"},
+    caution:{type:"I",reason:"I유형의 즉흥성이 S의 안정감을 흔들 수 있어요"},
+    senior:"재촉하기보다 여유 있는 대화를 시도하자\n의사 결정을 요청할 때에는 선택지를 제시하자",junior:"배려에 대해서 당연하게 생각하지 말자\n상세한 업무 설명과 가이드를 제공하자"},
+  C:{name:"신중형 (Conscientiousness)",sub:"분석적이고 정확하게 일을 처리하는 타입. 높은 기준으로 품질을 지키는 전문가입니다.",color:"#2980B9",
+    strengths:["분석적인","객관적인","정확한","예측을 잘 하는","신중한"],
+    weaknesses:["비사교적일 수 있는","비판적인","시간이 오래 걸리는","까다로운"],
+    good:{type:"I",reason:"I유형의 활발함이 C의 신중함에 활력을 줘요"},
+    caution:{type:"S",reason:"둘 다 수동적 성향이 있어 추진력이 약해질 수 있어요"},
+    senior:"업무 수행에 대한 기준을 먼저 파악하자\n선배의 무표정에 주눅드는 마음을 챙기자",junior:"구체적 피드백으로 동기부여를 하자\n전문성을 심화하는 업무를 부여하자"},
+};
+
+const PER_PAGE=10, TOTAL_PAGES=Math.ceil(questions.length/PER_PAGE);
+let answers=new Array(questions.length).fill(null), currentPage=0;
+
+function startQuiz(){showScreen('quiz');renderPage();}
+function showScreen(id){document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));document.getElementById(id).classList.add('active');window.scrollTo(0,0);}
+
+function renderPage(){
+  const start=currentPage*PER_PAGE,end=Math.min(start+PER_PAGE,questions.length);
+  document.getElementById('pageLabel').textContent=`${currentPage+1}페이지 / ${TOTAL_PAGES}페이지 — 문항 ${start+1}~${end}`;
+  document.getElementById('pageIndicator').textContent=`${currentPage+1} / ${TOTAL_PAGES}`;
+  document.getElementById('progressFill').style.width=(currentPage/TOTAL_PAGES*100)+'%';
+  document.getElementById('progressText').textContent=`${answers.filter(a=>a!==null).length} / ${questions.length}`;
+  document.getElementById('btnPrev').style.display=currentPage===0?'none':'';
+  document.getElementById('btnNext').textContent=currentPage===TOTAL_PAGES-1?'결과 보기 →':'다음 →';
+  document.getElementById('unNotice').style.display='none';
+  document.getElementById('qList').innerHTML=questions.slice(start,end).map((q,i)=>{
+    const gi=start+i,ans=answers[gi];
+    return `<div class="q-row ${ans!==null?'answered':''}" id="row-${gi}">
+      <div class="q-text-cell"><span class="q-num-inline">${gi+1}</span>${q.text}</div>
+      ${[1,2,3,4,5].map(v=>`<div class="radio-cell"><button class="radio-btn ${ans===v?'selected':''}" onclick="selectAnswer(${gi},${v})">${v}</button></div>`).join('')}
+    </div>`;
+  }).join('');
+}
+
+function selectAnswer(idx,val){
+  answers[idx]=val;
+  const row=document.getElementById('row-'+idx);
+  if(row){row.classList.add('answered');row.querySelectorAll('.radio-btn').forEach((b,i)=>b.classList.toggle('selected',i+1===val));}
+  document.getElementById('progressText').textContent=`${answers.filter(a=>a!==null).length} / ${questions.length}`;
+}
+
+function nextPage(){
+  const start=currentPage*PER_PAGE,end=Math.min(start+PER_PAGE,questions.length);
+  if(answers.slice(start,end).some(a=>a===null)){
+    const n=document.getElementById('unNotice');n.style.display='block';n.scrollIntoView({behavior:'smooth',block:'center'});return;
+  }
+  if(currentPage===TOTAL_PAGES-1){showResult();return;}
+  currentPage++;renderPage();window.scrollTo(0,0);
+}
+function prevPage(){if(currentPage===0)return;currentPage--;renderPage();window.scrollTo(0,0);}
+
+function showResult(){
+  const scores={A:0,B:0,C:0,D:0};
+  questions.forEach((q,i)=>{if(answers[i]!==null)scores[q.type]+=answers[i];});
+  const discScores={D:scores.A,I:scores.B,S:scores.C,C:scores.D};
+  const mainType=Object.entries(discScores).sort((a,b)=>b[1]-a[1])[0][0];
+  const info=DISC_INFO[mainType],jobs=ZIGBANG_JOBS[mainType];
+  const maxScore=Math.max(...Object.values(discScores));
+  const barColors={D:'#FF681B',I:'#C91480',S:'#05372D',C:'#025FD2'};
+
+  document.getElementById('resultCircle').textContent=mainType;
+  document.getElementById('resultCircle').style.background=info.color;
+  document.getElementById('resultTypeName').textContent=info.name;
+  document.getElementById('resultTypeSub').textContent=info.sub;
+
+  document.getElementById('scoreBars').innerHTML=Object.entries(discScores).sort((a,b)=>b[1]-a[1]).map(([t,s])=>`
+    <div class="score-bar-row">
+      <div class="score-type-badge" style="background:${barColors[t]}">${t}</div>
+      <div class="score-bar-track"><div class="score-bar-fill" style="width:0%;background:${barColors[t]}" data-w="${Math.round(s/maxScore*100)}"></div></div>
+      <div class="score-val">${s}점</div>
+    </div>`).join('');
+
+  document.getElementById('strengths').innerHTML=info.strengths.map(s=>`<span class="tag good">${s}</span>`).join('');
+  document.getElementById('weaknesses').innerHTML=info.weaknesses.map(s=>`<span class="tag bad">${s}</span>`).join('');
+  document.getElementById('compatGrid').innerHTML=`
+    <div class="compat-card good"><div class="compat-type">${info.good.type}</div><div class="compat-label">잘 맞는 유형</div><div class="compat-desc">${info.good.reason}</div></div>
+    <div class="compat-card caution"><div class="compat-type">${info.caution.type}</div><div class="compat-label">주의할 유형</div><div class="compat-desc">${info.caution.reason}</div></div>`;
+
+  // 스트레스 해소 4분면 — I(외향/사고) | D(외향/행동) / C(내향/사고) | S(내향/행동)
+  const quadOrder = ['I','D','C','S'];
+  document.getElementById('stressQuad').innerHTML=quadOrder.map(t=>{
+    const s=STRESS_INFO[t];
+    const isMe=t===mainType;
+    return `<div class="stress-cell ${t} ${isMe?'highlight':''}">
+      ${isMe?'<span class="my-badge">나의 유형</span>':''}
+      <div class="stress-type-label">${t}</div>
+      <div class="stress-items">${s.items.join('<br>')}</div>
+    </div>`;
+  }).join('');
+
+  document.getElementById('jobCards').innerHTML=`
+    <p style="font-size:13px;color:var(--text-muted);line-height:1.7;margin-bottom:12px;">${jobs.summary}</p>
+    ${jobs.groups.map(g=>`
+      <div class="job-group">
+        <div class="job-group-header ${g.cls}">${g.label}</div>
+        <div class="job-group-body">${g.jobs.map(j=>`<span class="job-tag">${j}</span>`).join('')}</div>
+        <div class="job-reason">${g.reason}</div>
+      </div>`).join('')}`;
+
+  document.getElementById('sjGrid').innerHTML=`
+    <div class="sj-card"><div class="sj-label">선배에게</div><div class="sj-item" style="white-space:pre-line">${info.senior}</div></div>
+    <div class="sj-card"><div class="sj-label">후배에게</div><div class="sj-item" style="white-space:pre-line">${info.junior}</div></div>`;
+
+  showScreen('result');
+  setTimeout(()=>{document.querySelectorAll('.score-bar-fill').forEach(bar=>{bar.style.width=bar.dataset.w+'%';});},300);
+}
+
+function shareResult(){
+  if(navigator.share){navigator.share({title:'DISC 행동유형 검사 결과 — Zigbang',url:window.location.href});}
+  else{navigator.clipboard.writeText(window.location.href);alert('링크가 복사됐어요! 공유해보세요 🙌');}
+}
+function retryQuiz(){answers=new Array(questions.length).fill(null);currentPage=0;showScreen('intro');}
+</script>
+</body>
+</html>
